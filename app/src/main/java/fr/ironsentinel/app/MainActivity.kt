@@ -138,7 +138,7 @@ class MainActivity:Activity(){
   body.removeAllViews();body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(115)));title(name)
   val tabs=row();for(label in listOf("Exercice","Alternatives","Historique"))tabs.addView(button(label,label=="Exercice"){when(label){"Alternatives"->alternatives(name);"Historique"->tracking();else->exercise(name)}},LinearLayout.LayoutParams(0,dp(48),1f));put(body,tabs)
   put(body,card{put(this,text("MUSCLES SOLLICITÉS",13f,yellow,true));put(this,text(muscles(name),15f));put(this,text("Photo de machine et illustration anatomique : intégration en attente de sources vérifiées.",12f,grey))})
-  put(body,card{put(this,text("EXÉCUTION",17f,yellow,true));put(this,text(instructions(name),15f));put(this,text("Repos 90 s · 2–3 séries de travail · 1–3 reps en réserve.",13f,grey))})
+  put(body,card{put(this,text("EXÉCUTION",17f,yellow,true));put(this,text(instructions(name),15f));put(this,text("ERREURS À ÉVITER",13f,yellow,true));put(this,text("Éviter les à-coups, les amplitudes douloureuses et une charge qui dégrade la posture.",13f));put(this,text("Repos 90 s · 2–3 séries de travail · 1–3 reps en réserve.",13f,grey))})
   put(body,card{put(this,text("La machine est-elle disponible ?",18f,Color.WHITE,true));put(this,button("✓ Je suis sur la machine"){workout(name)});put(this,button("⌛ Attendre 2 min",false){waiting(name,120000L)});put(this,button("↔ Machine occupée",false){alternatives(name)})})
   put(body,button("← Exercices",false){exerciseList(pref.getString("split","PUSH")?:"PUSH")})
  }
@@ -231,6 +231,40 @@ class MainActivity:Activity(){
   put(body,text("Le graphique est une démonstration visuelle. Les séries ci-dessus reflètent les données réellement enregistrées.",12f,grey))
  }
  override fun onDestroy(){timer?.cancel();super.onDestroy()}
+ inner class Anatomy(context:Context,val exerciseName:String):View(context){
+  val p=Paint(3)
+  override fun onMeasure(w:Int,h:Int){setMeasuredDimension(resolveSize(dp(310),w),dp(245))}
+  override fun onDraw(c:Canvas){
+   val cx=width/2f;val u=dp(1).toFloat();val top=dp(13).toFloat()
+   val chest=exerciseName.contains("poitrine",true)||exerciseName.contains("développé couché",true)||exerciseName.contains("pec",true)||exerciseName.contains("chest",true)||exerciseName.contains("pompes",true)||exerciseName.contains("écartés",true)
+   val back=exerciseName.contains("tirage",true)||exerciseName.contains("rowing",true)||exerciseName.contains("tractions",true)||exerciseName.contains("pullover",true)||exerciseName.contains("face pull",true)
+   val leg=exerciseName.contains("presse",true)||exerciseName.contains("squat",true)||exerciseName.contains("fentes",true)||exerciseName.contains("leg ",true)||exerciseName.contains("mollets",true)||exerciseName.contains("hack",true)
+   val shoulder=exerciseName.contains("épaule",true)||exerciseName.contains("latérales",true)||exerciseName.contains("oiseau",true)
+   val arms=exerciseName.contains("curl",true)||exerciseName.contains("triceps",true)||exerciseName.contains("dips",true)
+   fun oval(x:Float,y:Float,rx:Float,ry:Float,color:Int){
+    p.color=color;p.style=Paint.Style.FILL;c.drawOval(cx+(x-rx)*u,top+(y-ry)*u,cx+(x+rx)*u,top+(y+ry)*u,p)
+    p.style=Paint.Style.STROKE;p.strokeWidth=1.5f*u;p.color=Color.rgb(122,130,140);c.drawOval(cx+(x-rx)*u,top+(y-ry)*u,cx+(x+rx)*u,top+(y+ry)*u,p);p.style=Paint.Style.FILL
+   }
+   val steel=Color.rgb(82,91,101);val active=yellow
+   oval(0f,20f,17f,19f,steel)
+   oval(0f,54f,9f,15f,steel)
+   oval(0f,100f,45f,38f,steel)
+   oval(0f,153f,31f,26f,steel)
+   oval(-55f,91f,13f,24f,if(shoulder||arms)active else steel)
+   oval(55f,91f,13f,24f,if(shoulder||arms)active else steel)
+   oval(-64f,137f,10f,27f,if(arms)active else steel)
+   oval(64f,137f,10f,27f,if(arms)active else steel)
+   oval(-19f,190f,15f,29f,if(leg)active else steel)
+   oval(19f,190f,15f,29f,if(leg)active else steel)
+   if(chest){oval(-21f,91f,22f,15f,active);oval(21f,91f,22f,15f,active)}
+   if(back){oval(-21f,110f,21f,28f,active);oval(21f,110f,21f,28f,active)}
+   if(!chest&&!back&&!leg&&!shoulder&&!arms){oval(-20f,104f,18f,24f,active);oval(20f,104f,18f,24f,active)}
+   p.color=Color.WHITE;p.textSize=12f*u;p.typeface=Typeface.DEFAULT_BOLD
+   c.drawText("ZONE PRINCIPALE",dp(8).toFloat(),height-dp(18).toFloat(),p)
+   p.color=active;c.drawCircle(dp(139).toFloat(),height-dp(22).toFloat(),dp(5).toFloat(),p)
+   p.color=grey;p.typeface=Typeface.DEFAULT;p.textSize=11f*u;c.drawText("en jaune",dp(151).toFloat(),height-dp(18).toFloat(),p)
+  }
+ }
  inner class ProgressGraph(context:Context):View(context){
   val paint=Paint(3)
   override fun onMeasure(w:Int,h:Int){setMeasuredDimension(resolveSize(dp(310),w),dp(170))}
