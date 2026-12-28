@@ -137,7 +137,7 @@ class MainActivity:Activity(){
  fun exercise(name:String){
   body.removeAllViews();body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(115)));title(name)
   val tabs=row();for(label in listOf("Exercice","Alternatives","Historique"))tabs.addView(button(label,label=="Exercice"){when(label){"Alternatives"->alternatives(name);"Historique"->tracking();else->exercise(name)}},LinearLayout.LayoutParams(0,dp(48),1f));put(body,tabs)
-  put(body,card{put(this,text("MUSCLES SOLLICITÉS",13f,yellow,true));put(this,text(muscles(name),15f));put(this,text("Photo de machine et illustration anatomique : intégration en attente de sources vérifiées.",12f,grey))})
+  put(body,card{put(this,text("MUSCLES SOLLICITÉS",13f,yellow,true));put(this,Anatomy(this@MainActivity,name));put(this,text(muscles(name),15f));put(this,text("Schéma anatomique simplifié original — pas une planche de Delavier.",11f,grey))})
   put(body,card{put(this,text("EXÉCUTION",17f,yellow,true));put(this,text(instructions(name),15f));put(this,text("ERREURS À ÉVITER",13f,yellow,true));put(this,text("Éviter les à-coups, les amplitudes douloureuses et une charge qui dégrade la posture.",13f));put(this,text("Repos 90 s · 2–3 séries de travail · 1–3 reps en réserve.",13f,grey))})
   put(body,card{put(this,text("La machine est-elle disponible ?",18f,Color.WHITE,true));put(this,button("✓ Je suis sur la machine"){workout(name)});put(this,button("⌛ Attendre 2 min",false){waiting(name,120000L)});put(this,button("↔ Machine occupée",false){alternatives(name)})})
   put(body,button("← Exercices",false){exerciseList(pref.getString("split","PUSH")?:"PUSH")})
