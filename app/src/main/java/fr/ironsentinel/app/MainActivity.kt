@@ -191,14 +191,34 @@ class MainActivity:Activity(){
  }
  fun tracking(){
   body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(105)));title("Ma progression","Charges · Poids · Mensurations")
+  put(body,card{put(this,text("Développé poitrine",18f,Color.WHITE,true));put(this,ProgressGraph(this@MainActivity),0)})
+  put(body,card{put(this,text("CHARGE MAX",13f,grey,true));put(this,text("110 kg",28f,yellow,true));put(this,text("Exemple de présentation · données à personnaliser",11f,grey))})
   put(body,card{put(this,text("SÉRIES ENREGISTRÉES",13f,grey,true));put(this,text(pref.getInt("sets",0).toString(),35f,yellow,true))})
   put(body,text("Dernières séries",20f,yellow,true),12)
   val history=pref.getString("history","")?:""
   if(history.isBlank())put(body,text("Aucune série enregistrée. Commence une séance pour créer ton historique.",14f,grey))
   else for(line in history.lines().filter{it.isNotBlank()}.take(35))put(body,card{put(this,text(line,14f))},3)
-  put(body,text("Graphiques des charges, poids et mensurations : prochaine évolution.",12f,grey))
+  put(body,text("Le graphique est une démonstration visuelle. Les séries ci-dessus reflètent les données réellement enregistrées.",12f,grey))
  }
  override fun onDestroy(){timer?.cancel();super.onDestroy()}
+ inner class ProgressGraph(context:Context):View(context){
+  val paint=Paint(3)
+  override fun onMeasure(w:Int,h:Int){setMeasuredDimension(resolveSize(dp(310),w),dp(170))}
+  override fun onDraw(canvas:Canvas){
+   val left=dp(38).toFloat();val right=width-dp(13).toFloat();val top=dp(15).toFloat();val bottom=height-dp(28).toFloat()
+   paint.style=Paint.Style.STROKE;paint.strokeWidth=dp(1).toFloat();paint.color=Color.rgb(49,54,60)
+   for(i in 0..4){val y=top+(bottom-top)*i/4;canvas.drawLine(left,y,right,y,paint)}
+   paint.style=Paint.Style.FILL;paint.textSize=dp(10).toFloat();paint.color=grey
+   for(i in 0..4)canvas.drawText((120-i*10).toString()+" kg",dp(1).toFloat(),top+(bottom-top)*i/4+dp(4),paint)
+   val values=listOf(88f,94f,100f,105f,110f);val path=Path()
+   for(i in values.indices){val x=left+(right-left)*i/4;val y=bottom-(values[i]-80f)/40f*(bottom-top);if(i==0)path.moveTo(x,y)else path.lineTo(x,y)}
+   paint.style=Paint.Style.STROKE;paint.strokeWidth=dp(3).toFloat();paint.color=yellow;canvas.drawPath(path,paint)
+   paint.style=Paint.Style.FILL
+   for(i in values.indices){val x=left+(right-left)*i/4;val y=bottom-(values[i]-80f)/40f*(bottom-top);canvas.drawCircle(x,y,dp(4).toFloat(),paint)}
+   paint.color=grey;paint.textSize=dp(10).toFloat()
+   for(i in 0..4)canvas.drawText(listOf("01/02","15/02","01/03","15/03","01/04")[i],left+(right-left)*i/4-dp(11),height-dp(7).toFloat(),paint)
+  }
+ }
  inner class Clock(context:Context):View(context){
   var value=120000L;val p=Paint(3)
   fun update(ms:Long){value=ms;invalidate()}
