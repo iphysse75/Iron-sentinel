@@ -235,14 +235,31 @@ class MainActivity:Activity(){
  inner class Helmet(context:Context):View(context){
   val p=Paint(3)
   override fun onDraw(c:Canvas){
-   val w=width.toFloat();val h=height.toFloat();val x=w/2f;val s=minOf(w/3.2f,h*.8f)
-   p.shader=LinearGradient(0f,0f,w,h,Color.rgb(28,32,40),Color.rgb(8,10,14),Shader.TileMode.CLAMP)
-   c.drawRoundRect(0f,0f,w,h,dp(14).toFloat(),dp(14).toFloat(),p);p.shader=null
-   val helmet=Path().apply{moveTo(x,h*.1f);cubicTo(x-s,h*.12f,x-s*.8f,h*.53f,x-s*.66f,h*.67f);lineTo(x-s*.27f,h*.91f);lineTo(x+s*.27f,h*.91f);lineTo(x+s*.66f,h*.67f);cubicTo(x+s*.8f,h*.53f,x+s,h*.12f,x,h*.1f);close()}
-   p.shader=LinearGradient(x-s,0f,x+s,h,Color.rgb(108,117,129),Color.rgb(12,15,20),Shader.TileMode.CLAMP);c.drawPath(helmet,p);p.shader=null
-   p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=Color.rgb(145,152,164);c.drawPath(helmet,p)
-   val eyes=Path().apply{moveTo(x-s*.6f,h*.45f);lineTo(x-s*.13f,h*.55f);lineTo(x,h*.69f);lineTo(x+s*.13f,h*.55f);lineTo(x+s*.6f,h*.45f)}
-   p.strokeWidth=dp(5).toFloat();p.color=yellow;p.strokeCap=Paint.Cap.ROUND;p.setShadowLayer(dp(9).toFloat(),0f,0f,yellow);c.drawPath(eyes,p);p.clearShadowLayer();p.style=Paint.Style.FILL
+   val w=width.toFloat();val h=height.toFloat();val x=w/2f
+   val s=minOf(w*.26f,h*.65f)
+   p.style=Paint.Style.FILL
+   p.shader=LinearGradient(0f,0f,w,h,Color.rgb(26,31,38),Color.rgb(2,4,7),Shader.TileMode.CLAMP)
+   c.drawRoundRect(0f,0f,w,h,dp(13).toFloat(),dp(13).toFloat(),p);p.shader=null
+   val smoke=Paint(3).apply{color=Color.rgb(31,39,49);maskFilter=BlurMaskFilter(dp(24).toFloat(),BlurMaskFilter.Blur.NORMAL)}
+   c.drawCircle(x-s*.9f,h*.38f,s*.7f,smoke);c.drawCircle(x+s*.95f,h*.5f,s*.75f,smoke)
+   p.style=Paint.Style.STROKE;p.strokeWidth=dp(3).toFloat();p.color=Color.rgb(172,121,0)
+   val lightning=Path().apply{moveTo(0f,h*.8f);lineTo(w*.18f,h*.44f);lineTo(w*.12f,h*.57f);lineTo(w*.31f,h*.24f)}
+   p.setShadowLayer(dp(9).toFloat(),0f,0f,yellow);c.drawPath(lightning,p)
+   val lightning2=Path().apply{moveTo(w,h*.85f);lineTo(w*.83f,h*.45f);lineTo(w*.89f,h*.56f);lineTo(w*.7f,h*.19f)}
+   c.drawPath(lightning2,p);p.clearShadowLayer()
+   p.style=Paint.Style.FILL
+   val shoulder=Path().apply{moveTo(x-s*1.6f,h);lineTo(x-s*1.47f,h*.73f);quadTo(x-s*.9f,h*.53f,x-s*.37f,h*.69f);lineTo(x+s*.37f,h*.69f);quadTo(x+s*.9f,h*.53f,x+s*1.47f,h*.73f);lineTo(x+s*1.6f,h);close()}
+   p.shader=LinearGradient(0f,h*.6f,w,h,Color.rgb(98,109,122),Color.rgb(8,11,16),Shader.TileMode.CLAMP);c.drawPath(shoulder,p);p.shader=null
+   p.style=Paint.Style.STROKE;p.color=Color.rgb(91,101,114);p.strokeWidth=dp(2).toFloat();c.drawPath(shoulder,p)
+   p.style=Paint.Style.FILL
+   val helm=Path().apply{moveTo(x,h*.035f);cubicTo(x-s*.88f,h*.06f,x-s*.98f,h*.32f,x-s*.76f,h*.63f);lineTo(x-s*.31f,h*.89f);lineTo(x+s*.31f,h*.89f);lineTo(x+s*.76f,h*.63f);cubicTo(x+s*.98f,h*.32f,x+s*.88f,h*.06f,x,h*.035f);close()}
+   p.shader=LinearGradient(x-s,0f,x+s,h,Color.rgb(148,157,167),Color.rgb(8,12,19),Shader.TileMode.CLAMP);c.drawPath(helm,p);p.shader=null
+   p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=Color.rgb(178,184,190);c.drawPath(helm,p)
+   p.color=Color.rgb(22,27,34);p.strokeWidth=dp(3).toFloat();c.drawLine(x,h*.07f,x,h*.88f,p)
+   val visor=Path().apply{moveTo(x-s*.69f,h*.39f);lineTo(x-s*.2f,h*.46f);lineTo(x,h*.6f);lineTo(x+s*.2f,h*.46f);lineTo(x+s*.69f,h*.39f)}
+   p.color=yellow;p.strokeWidth=dp(5).toFloat();p.strokeCap=Paint.Cap.ROUND;p.setShadowLayer(dp(12).toFloat(),0f,0f,yellow);c.drawPath(visor,p);p.clearShadowLayer()
+   p.style=Paint.Style.FILL
   }
  }
+
 }
