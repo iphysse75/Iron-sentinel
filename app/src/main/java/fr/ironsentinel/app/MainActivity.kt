@@ -18,8 +18,37 @@ class MainActivity:Activity(){
  lateinit var body:LinearLayout
  var timer:CountDownTimer?=null
  var remain=120000L
- val programs=linkedMapOf("PUSH" to listOf("Développé poitrine guidé","Développé épaules","Élévations latérales","Extension triceps unilatérale"),"PULL" to listOf("Tirage vertical","Rowing assis","Oiseau","Curl biceps"),"LEGS" to listOf("Presse à cuisses","Leg curl","Leg extension","Mollets"))
- val alternatives=mapOf("Développé poitrine guidé" to listOf("Développé haltères","Pec fly"),"Tirage vertical" to listOf("Tirage neutre","Rowing assis"),"Presse à cuisses" to listOf("Squat guidé","Fentes"))
+ val programs=linkedMapOf(
+  "PUSH" to listOf("Développé poitrine guidé","Développé couché barre","Développé incliné haltères","Développé incliné guidé","Chest press convergente","Pec deck","Écartés poulie vis-à-vis","Pompes","Développé épaules machine","Développé épaules haltères","Élévations latérales","Élévations latérales poulie","Dips assistés","Extension triceps unilatérale","Extension triceps poulie corde","Barre au front"),
+  "PULL" to listOf("Tirage vertical","Tirage vertical prise neutre","Tractions assistées","Tractions pronation","Rowing assis","Rowing convergent machine","Rowing barre","Rowing haltère unilatéral","Tirage horizontal poulie","Pullover poulie","Oiseau","Reverse pec deck","Face pull","Curl biceps","Curl pupitre machine","Curl marteau","Curl poulie basse"),
+  "LEGS" to listOf("Presse à cuisses","Hack squat","Squat guidé Smith","Squat libre","Fentes marchées","Fentes bulgares","Leg curl","Leg curl assis","Leg curl allongé","Leg extension","Soulevé de terre roumain","Hip thrust machine","Hip thrust barre","Abducteurs machine","Adducteurs machine","Mollets","Mollets à la presse","Crunch machine","Gainage")
+ )
+ val alternatives=mapOf(
+  "Développé poitrine guidé" to listOf("Chest press convergente","Développé couché barre","Développé incliné haltères"),
+  "Développé couché barre" to listOf("Développé poitrine guidé","Développé incliné haltères","Pompes"),
+  "Développé incliné haltères" to listOf("Développé incliné guidé","Développé poitrine guidé"),
+  "Chest press convergente" to listOf("Développé poitrine guidé","Développé couché barre"),
+  "Pec deck" to listOf("Écartés poulie vis-à-vis","Pompes"),
+  "Développé épaules machine" to listOf("Développé épaules haltères","Élévations latérales"),
+  "Élévations latérales" to listOf("Élévations latérales poulie","Développé épaules haltères"),
+  "Dips assistés" to listOf("Extension triceps poulie corde","Pompes"),
+  "Extension triceps unilatérale" to listOf("Extension triceps poulie corde","Barre au front"),
+  "Tirage vertical" to listOf("Tirage vertical prise neutre","Tractions assistées","Rowing assis"),
+  "Tractions assistées" to listOf("Tirage vertical","Tirage vertical prise neutre"),
+  "Rowing assis" to listOf("Rowing convergent machine","Tirage horizontal poulie","Rowing haltère unilatéral"),
+  "Rowing convergent machine" to listOf("Rowing assis","Rowing haltère unilatéral"),
+  "Oiseau" to listOf("Reverse pec deck","Face pull"),
+  "Reverse pec deck" to listOf("Oiseau","Face pull"),
+  "Curl biceps" to listOf("Curl pupitre machine","Curl marteau","Curl poulie basse"),
+  "Presse à cuisses" to listOf("Hack squat","Squat guidé Smith","Fentes bulgares"),
+  "Hack squat" to listOf("Presse à cuisses","Squat guidé Smith"),
+  "Squat guidé Smith" to listOf("Hack squat","Presse à cuisses"),
+  "Leg curl" to listOf("Leg curl assis","Leg curl allongé","Soulevé de terre roumain"),
+  "Leg curl assis" to listOf("Leg curl allongé","Leg curl"),
+  "Leg extension" to listOf("Presse à cuisses","Fentes bulgares"),
+  "Hip thrust machine" to listOf("Hip thrust barre","Soulevé de terre roumain"),
+  "Mollets" to listOf("Mollets à la presse","Mollets debout")
+ )
  data class Food(val name:String,val qty:Double,val unit:String,val kcal:Double,val protein:Double,val carbs:Double,val fat:Double)
  val foods=listOf(Food("Œufs",4.0,"pièces",72.0,6.3,0.4,4.8),Food("Fromage blanc 0 %",200.0,"g",0.46,0.08,0.04,0.0),Food("Flocons d’avoine",60.0,"g",3.7,0.13,0.6,0.07),Food("Pomme",1.0,"pièce",95.0,0.5,25.0,0.3),Food("Poulet cuit",200.0,"g",1.65,0.31,0.0,0.036),Food("Riz basmati cuit",200.0,"g",1.3,0.027,0.28,0.003),Food("Légumes",200.0,"g",0.35,0.02,0.06,0.003),Food("Huile d’olive",10.0,"g",8.84,0.0,0.0,1.0),Food("Whey",30.0,"g",4.0,0.8,0.07,0.06),Food("Saumon cru",150.0,"g",2.08,0.2,0.0,0.13),Food("Pommes de terre crues",200.0,"g",0.77,0.02,0.17,0.001),Food("Banane",1.0,"pièce",105.0,1.3,27.0,0.4))
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=dark;window.navigationBarColor=dark;show("Accueil")}
@@ -84,10 +113,11 @@ class MainActivity:Activity(){
    if(name==split)c.background=bg(surface,yellow);put(body,c)
   }
   put(body,card{put(this,text("PROCHAINE SÉANCE",13f,grey,true));put(this,text(split,26f,yellow,true));put(this,button("Commencer"){exerciseList(split)})},12)
+  put(body,text("Catalogue indicatif : vérifie la présence des machines à ON AIR Vanves.",12f,grey))
   put(body,text("Échauffement : 5–10 min · 2 séries d’échauffement au premier exercice principal · 2–3 séries de travail · 8–12 répétitions · 1–3 reps en réserve.",13f,grey))
  }
  fun exerciseList(split:String){
-  body.removeAllViews();title("Séance "+split,"Choisis un exercice")
+  body.removeAllViews();title("Séance "+split,"Catalogue des exercices · "+programs[split].orEmpty().size+" mouvements")
   for(name in programs[split].orEmpty())put(body,card{put(this,text(name,18f,Color.WHITE,true));put(this,text("3 séries · 8–12 reps · repos 90 s",12f,grey));put(this,button("Ouvrir"){exercise(name)})})
   put(body,button("← Retour",false){show("Séance")})
  }
