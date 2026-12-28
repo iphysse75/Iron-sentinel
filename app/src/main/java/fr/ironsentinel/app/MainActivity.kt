@@ -1,165 +1,206 @@
 package fr.ironsentinel.app
-
 import android.app.Activity
 import android.os.Bundle
 import android.os.CountDownTimer
-import android.graphics.Color
-import android.graphics.Typeface
-import android.view.Gravity
-import android.view.View
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import android.widget.Toast
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.content.Context
+import android.view.*
+import android.widget.*
+import java.util.Date
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.math.roundToInt
 
-class MainActivity : Activity() {
-    private val yellow = Color.rgb(255, 215, 0)
-    private val bg = Color.rgb(13, 16, 20)
-    private val panel = Color.rgb(29, 34, 41)
-    private lateinit var body: LinearLayout
-    private var timer: CountDownTimer? = null
-    private val prefs by lazy { getSharedPreferences("iron_sentinel", MODE_PRIVATE) }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        showTab("Accueil")
-    }
-
-    private fun text(value: String, size: Float = 17f, accent: Boolean = false): TextView =
-        TextView(this).apply {
-            this.text = value
-            textSize = size
-            setTextColor(if (accent) yellow else Color.WHITE)
-            setPadding(14, 15, 14, 15)
-            if (accent) setTypeface(null, Typeface.BOLD)
-        }
-
-    private fun button(label: String, action: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            setTextColor(Color.BLACK)
-            setBackgroundColor(yellow)
-            setOnClickListener { action() }
-        }
-
-    private fun section(title: String) {
-        body.addView(text(title, 23f, true))
-    }
-
-    private fun showTab(tab: String) {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
-        }
-        root.addView(text("IRON SENTINEL", 28f, true))
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (name in listOf("Accueil", "Séance", "Nutrition", "Suivi")) {
-            nav.addView(Button(this).apply {
-                text = name
-                textSize = 10f
-                setTextColor(if (name == tab) Color.BLACK else yellow)
-                setBackgroundColor(if (name == tab) yellow else panel)
-                setOnClickListener { showTab(name) }
-            }, LinearLayout.LayoutParams(0, 60, 1f))
-        }
-        root.addView(nav)
-        val scroll = ScrollView(this)
-        body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16, 8, 16, 20)
-        }
-        scroll.addView(body)
-        root.addView(scroll)
-        setContentView(root)
-        when (tab) {
-            "Accueil" -> {
-                section("Bienvenue, Sentinelle")
-                body.addView(text("Ton espace d'entraînement et de nutrition."))
-                body.addView(text("Objectif : progression régulière, technique contrôlée et récupération."))
-                body.addView(button("Commencer une séance") { showTab("Séance") })
-                body.addView(button("Ouvrir la nutrition") { showTab("Nutrition") })
-            }
-            "Séance" -> training()
-            "Nutrition" -> nutrition()
-            "Suivi" -> tracking()
-        }
-    }
-
-    private fun training() {
-        section("Push / Pull / Legs")
-        val exercises = listOf(
-            "PUSH" to listOf("Développé poitrine — 3 × 8–12", "Développé épaules — 3 × 8–12", "Élévations latérales — 3 × 12–15", "Extension triceps unilatérale légère — 2 × 12"),
-            "PULL" to listOf("Tirage vertical — 3 × 8–12", "Rowing assis — 3 × 8–12", "Oiseau — 3 × 12–15", "Curl biceps — 3 × 10–12"),
-            "LEGS" to listOf("Presse à cuisses — 3 × 8–12", "Leg curl — 3 × 10–12", "Leg extension — 3 × 10–12", "Mollets — 3 × 12–15")
-        )
-        body.addView(text("Échauffement cardio : 5 à 10 min. Repos indicatif : 90 s entre séries, 150 s entre exercices.", 15f))
-        for ((group, moves) in exercises) {
-            section(group)
-            for (move in moves) {
-                body.addView(text(move))
-                body.addView(button("Série terminée ✓") {
-                    prefs.edit().putInt("sets", prefs.getInt("sets", 0) + 1).apply()
-                    Toast.makeText(this, "Série enregistrée", Toast.LENGTH_SHORT).show()
-                })
-                body.addView(button("Attendre 2 min") {
-                    timer?.cancel()
-                    val label = text("Repos : 02:00", 16f, true)
-                    body.addView(label)
-                    timer = object : CountDownTimer(120000, 1000) {
-                        override fun onTick(ms: Long) {
-                            label.text = "Repos : %02d:%02d".format(ms / 60000, (ms / 1000) % 60)
-                        }
-                        override fun onFinish() { label.text = "Repos terminé !" }
-                    }.start()
-                })
-                body.addView(button("Machine occupée") {
-                    Toast.makeText(this, "Passe à l'exercice suivant et reviens ensuite.", Toast.LENGTH_LONG).show()
-                })
-            }
-        }
-        body.addView(text("Fin de séance : marche inclinée selon ton énergie.", 15f))
-    }
-
-    private fun nutrition() {
-        section("Nutrition quotidienne")
-        body.addView(text("Repères alimentaires modifiables. Les calories automatiques seront ajoutées dans une prochaine version.", 15f))
-        val entries = listOf(
-            "Petit déjeuner" to "4 œufs, fromage blanc 0 %, flocons d'avoine, fruit",
-            "Déjeuner" to "Poulet, riz basmati, légumes, huile d'olive",
-            "Collation" to "Fruit ou whey selon journée et entraînement",
-            "Dîner" to "Saumon ou viande blanche, féculents, légumes"
-        )
-        for ((name, default) in entries) {
-            section(name)
-            val field = EditText(this).apply {
-                setText(prefs.getString("meal_$name", default))
-                setTextColor(Color.WHITE)
-                setHintTextColor(Color.LTGRAY)
-                setBackgroundColor(panel)
-                minLines = 2
-            }
-            body.addView(field)
-            body.addView(button("Enregistrer") {
-                prefs.edit().putString("meal_$name", field.text.toString()).apply()
-                Toast.makeText(this, "Repas enregistré", Toast.LENGTH_SHORT).show()
-            })
-        }
-    }
-
-    private fun tracking() {
-        section("Ton suivi")
-        body.addView(text("Séries enregistrées : ${prefs.getInt("sets", 0)}", 22f))
-        body.addView(text("Les séries sont sauvegardées localement sur ce téléphone.", 15f))
-        body.addView(button("Remettre le compteur à zéro") {
-            prefs.edit().putInt("sets", 0).apply()
-            showTab("Suivi")
-        })
-    }
-
-    override fun onDestroy() {
-        timer?.cancel()
-        super.onDestroy()
-    }
+class MainActivity:Activity(){
+ val yellow=Color.rgb(255,211,0); val dark=Color.rgb(9,11,15); val surface=Color.rgb(25,29,35); val grey=Color.rgb(186,190,199)
+ val pref by lazy{getSharedPreferences("sentinel_v2",Context.MODE_PRIVATE)}
+ lateinit var body:LinearLayout
+ var timer:CountDownTimer?=null
+ var remain=120000L
+ val programs=linkedMapOf("PUSH" to listOf("Développé poitrine guidé","Développé épaules","Élévations latérales","Extension triceps unilatérale"),"PULL" to listOf("Tirage vertical","Rowing assis","Oiseau","Curl biceps"),"LEGS" to listOf("Presse à cuisses","Leg curl","Leg extension","Mollets"))
+ val alternatives=mapOf("Développé poitrine guidé" to listOf("Développé haltères","Pec fly"),"Tirage vertical" to listOf("Tirage neutre","Rowing assis"),"Presse à cuisses" to listOf("Squat guidé","Fentes"))
+ data class Food(val name:String,val qty:Double,val unit:String,val kcal:Double,val protein:Double,val carbs:Double,val fat:Double)
+ val foods=listOf(Food("Œufs",4.0,"pièces",72.0,6.3,0.4,4.8),Food("Fromage blanc 0 %",200.0,"g",0.46,0.08,0.04,0.0),Food("Flocons d’avoine",60.0,"g",3.7,0.13,0.6,0.07),Food("Pomme",1.0,"pièce",95.0,0.5,25.0,0.3),Food("Poulet cuit",200.0,"g",1.65,0.31,0.0,0.036),Food("Riz basmati cuit",200.0,"g",1.3,0.027,0.28,0.003),Food("Légumes",200.0,"g",0.35,0.02,0.06,0.003),Food("Huile d’olive",10.0,"g",8.84,0.0,0.0,1.0),Food("Whey",30.0,"g",4.0,0.8,0.07,0.06),Food("Saumon cru",150.0,"g",2.08,0.2,0.0,0.13),Food("Pommes de terre crues",200.0,"g",0.77,0.02,0.17,0.001),Food("Banane",1.0,"pièce",105.0,1.3,27.0,0.4))
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=dark;window.navigationBarColor=dark;show("Accueil")}
+ fun dp(n:Int)=(n*resources.displayMetrics.density).roundToInt()
+ fun bg(c:Int=surface,border:Int=Color.rgb(53,58,66)):GradientDrawable=GradientDrawable().apply{setColor(c);cornerRadius=dp(16).toFloat();setStroke(dp(1),border)}
+ fun text(t:String,size:Float=16f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{this.text=t;textSize=size;setTextColor(color);setPadding(dp(6),dp(8),dp(6),dp(8));if(bold)setTypeface(null,Typeface.BOLD)}
+ fun col()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+ fun row()=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+ fun put(target:LinearLayout,v:View,m:Int=5){target.addView(v,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,dp(m),0,dp(m))})}
+ fun card(content:LinearLayout.()->Unit)=col().apply{background=bg();setPadding(dp(13),dp(10),dp(13),dp(10));content()}
+ fun button(t:String,primary:Boolean=true,click:()->Unit)=Button(this).apply{text=t;textSize=14f;isAllCaps=false;setTypeface(null,Typeface.BOLD);setTextColor(if(primary)Color.BLACK else Color.WHITE);background=bg(if(primary)yellow else surface,if(primary)yellow else Color.rgb(80,85,92));setOnClickListener{click()}}
+ fun title(t:String,subtitle:String=""){put(body,text(t,25f,Color.WHITE,true),9);if(subtitle.isNotEmpty())put(body,text(subtitle,13f,grey))}
+ fun notify(t:String){Toast.makeText(this,t,Toast.LENGTH_SHORT).show()}
+ fun show(tab:String){
+  val root=col().apply{setBackgroundColor(dark)}
+  val head=row().apply{setPadding(dp(14),dp(8),dp(14),dp(8))}
+  head.addView(Helmet(this),LinearLayout.LayoutParams(dp(57),dp(57)))
+  val brand=col();brand.addView(text("IRON SENTINEL",21f,yellow,true));brand.addView(text("ON AIR VANVES",10f,grey,true))
+  head.addView(brand,LinearLayout.LayoutParams(0,-2,1f));root.addView(head)
+  val scroll=ScrollView(this);body=col().apply{setPadding(dp(16),dp(5),dp(16),dp(22))};scroll.addView(body);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+  val nav=row().apply{setBackgroundColor(Color.rgb(17,20,25))}
+  for((n,icon) in listOf("Accueil" to "⌂","Séance" to "◆","Nutrition" to "♜","Suivi" to "◉")){
+   val item=col().apply{gravity=Gravity.CENTER};item.addView(text(icon,22f,if(n==tab)yellow else grey,true));item.addView(text(n,11f,if(n==tab)yellow else grey));item.setOnClickListener{show(n)}
+   nav.addView(item,LinearLayout.LayoutParams(0,-2,1f))
+  }
+  root.addView(nav);setContentView(root)
+  when(tab){"Accueil"->home();"Séance"->sessions();"Nutrition"->nutrition();"Suivi"->tracking()}
+ }
+ fun home(){
+  put(body,Helmet(this).apply{layoutParams=LinearLayout.LayoutParams(-1,dp(175))},0)
+  title("Bonjour, Sentinelle !","Prêt pour ta séance ?")
+  for((name,sub,tab) in listOf(Triple("◆  Ma séance","Push / Pull / Legs","Séance"),Triple("♜  Nutrition","Repas, calories et macros","Nutrition"),Triple("↗  Progression","Charges et historique","Suivi"))){
+   put(body,card{put(this,text(name,19f,yellow,true));put(this,text(sub,13f,grey));setOnClickListener{show(tab)}})
+  }
+  put(body,card{put(this,text("▦  Planning",19f,yellow,true));put(this,text("Travail, sport, récupération — à venir",13f,grey))})
+  put(body,button("Démarrer ma séance"){show("Séance")},12)
+ }
+ fun sessions(){
+  title("Mon programme","Push / Pull / Legs")
+  val split=pref.getString("split","PUSH")?:"PUSH"
+  for((name,desc) in listOf("PUSH" to "Poitrine · Épaules · Triceps","PULL" to "Dos · Biceps","LEGS" to "Jambes · Fessiers · Mollets")){
+   val c=card{put(this,text(name,20f,if(name==split)yellow else Color.WHITE,true));put(this,text(desc,13f,grey));setOnClickListener{pref.edit().putString("split",name).apply();show("Séance")}}
+   if(name==split)c.background=bg(surface,yellow);put(body,c)
+  }
+  put(body,card{put(this,text("PROCHAINE SÉANCE",13f,grey,true));put(this,text(split,26f,yellow,true));put(this,button("Commencer"){exerciseList(split)})},12)
+  put(body,text("Échauffement : 5–10 min · 2 séries d’échauffement au premier exercice principal · 2–3 séries de travail · 8–12 répétitions · 1–3 reps en réserve.",13f,grey))
+ }
+ fun exerciseList(split:String){
+  body.removeAllViews();title("Séance "+split,"Choisis un exercice")
+  for(name in programs[split].orEmpty())put(body,card{put(this,text(name,18f,Color.WHITE,true));put(this,text("3 séries · 8–12 reps · repos 90 s",12f,grey));put(this,button("Ouvrir"){exercise(name)})})
+  put(body,button("← Retour",false){show("Séance")})
+ }
+ fun muscles(name:String):String=when{
+  name.contains("poitrine",true)||name.contains("Pec",true)->"Grand pectoral · Deltoïde antérieur · Triceps"
+  name.contains("Tirage",true)||name.contains("Rowing",true)->"Grand dorsal · Biceps · Rhomboïdes"
+  name.contains("épaules",true)||name.contains("latérales",true)->"Deltoïdes"
+  name.contains("triceps",true)->"Triceps brachial"
+  name.contains("Curl",true)->"Biceps brachial"
+  else->"Muscles principaux du mouvement"
+ }
+ fun instructions(name:String):String=when{
+  name.contains("poitrine",true)->"1. Règle la hauteur du siège.\n2. Plaque le dos contre le dossier.\n3. Pousse de façon contrôlée.\n4. Reviens lentement, sans à-coups."
+  name.contains("Tirage",true)->"1. Ajuste le siège.\n2. Stabilise le buste.\n3. Tire les coudes vers le bas.\n4. Contrôle le retour."
+  else->"1. Ajuste la machine et la charge.\n2. Stabilise ta posture.\n3. Exécute sans élan.\n4. Contrôle le retour."
+ }
+ fun exercise(name:String){
+  body.removeAllViews();title(name,"Exercice · Alternatives · Historique")
+  put(body,card{put(this,text("MUSCLES SOLLICITÉS",13f,yellow,true));put(this,text(muscles(name),15f));put(this,text("Photo de machine et illustration anatomique : intégration en attente de sources vérifiées.",12f,grey))})
+  put(body,card{put(this,text("EXÉCUTION",17f,yellow,true));put(this,text(instructions(name),15f));put(this,text("Repos 90 s · 2–3 séries de travail · 1–3 reps en réserve.",13f,grey))})
+  put(body,card{put(this,text("La machine est-elle disponible ?",18f,Color.WHITE,true));put(this,button("✓ Je suis sur la machine"){workout(name)});put(this,button("⌛ Attendre 2 min",false){waiting(name,120000L)});put(this,button("↔ Machine occupée",false){alternatives(name)})})
+  put(body,button("← Exercices",false){exerciseList(pref.getString("split","PUSH")?:"PUSH")})
+ }
+ fun alternatives(name:String){
+  body.removeAllViews();title("Machine occupée",name)
+  put(body,text("Choisis une alternative. Vérifie le matériel réellement présent à la salle.",13f,grey))
+  for(alt in alternatives[name]?:listOf("Variante haltères","Autre machine pour le même muscle"))put(body,card{put(this,text(alt,18f,Color.WHITE,true));put(this,text(muscles(name),13f,grey));put(this,button("Choisir"){workout(alt)})})
+  put(body,button("Attendre 2 min",false){waiting(name,120000L)})
+  put(body,button("← Retour",false){exercise(name)})
+ }
+ fun waiting(name:String,millis:Long){
+  timer?.cancel();remain=millis;body.removeAllViews();title("Attente de la machine",name)
+  val clock=Clock(this);put(body,clock,15);clock.update(remain)
+  fun start(){timer?.cancel();timer=object:CountDownTimer(remain,1000){override fun onTick(m:Long){remain=m;clock.update(m)};override fun onFinish(){remain=0;clock.update(0);notify("Attente terminée")}}.start()}
+  start()
+  put(body,button("+ 2 minutes"){remain+=120000L;start()})
+  put(body,button("Pause",false){timer?.cancel()})
+  put(body,button("Reprendre",false){start()})
+  put(body,button("Alternative",false){timer?.cancel();alternatives(name)})
+  put(body,button("Annuler",false){timer?.cancel();exercise(name)})
+ }
+ fun workout(name:String){
+  body.removeAllViews();title(name,"Enregistre ta série")
+  val load=EditText(this).apply{setText(pref.getString("last_"+name,""));hint="Charge en kg";inputType=8194;setTextColor(Color.WHITE);setHintTextColor(grey);background=bg()}
+  val reps=EditText(this).apply{setText("10");hint="Répétitions";inputType=2;setTextColor(Color.WHITE);setHintTextColor(grey);background=bg()}
+  put(body,text("Charge (kg)",15f,yellow,true));put(body,load);put(body,text("Répétitions",15f,yellow,true));put(body,reps)
+  put(body,button("✓ Série terminée"){
+   val kg=load.text.toString().toDoubleOrNull();val n=reps.text.toString().toIntOrNull()
+   if(kg==null||kg<0||n==null||n<1)notify("Saisis une charge et des répétitions valides")
+   else{
+    val stamp=SimpleDateFormat("dd/MM HH:mm",Locale.FRANCE).format(Date())
+    val entry=stamp+" · "+name+" · "+n+" × "+kg+" kg"
+    pref.edit().putString("history",entry+"\n"+(pref.getString("history","")?:"")).putString("last_"+name,kg.toString()).putInt("sets",pref.getInt("sets",0)+1).apply()
+    rest(name)
+   }
+  })
+  put(body,button("← Retour à l'exercice",false){exercise(name)})
+ }
+ fun rest(name:String){
+  body.removeAllViews();title("Récupération","Série enregistrée · "+name)
+  val clock=Clock(this);put(body,clock,15);clock.update(90000L)
+  timer?.cancel();timer=object:CountDownTimer(90000L,1000){override fun onTick(m:Long){clock.update(m)};override fun onFinish(){clock.update(0);notify("Repos terminé")}}.start()
+  put(body,button("Série suivante"){timer?.cancel();workout(name)})
+  put(body,button("Fin de l'exercice",false){timer?.cancel();exerciseList(pref.getString("split","PUSH")?:"PUSH")})
+ }
+ fun qty(i:Int)=pref.getString("food_"+i,null)?.toDoubleOrNull()?:foods[i].qty
+ fun nutrition(){
+  title("Nutrition","Calories et macros calculées")
+  val sport=pref.getBoolean("sport",true);val toggle=row()
+  toggle.addView(button("Avec sport",sport){pref.edit().putBoolean("sport",true).apply();show("Nutrition")},LinearLayout.LayoutParams(0,dp(54),1f))
+  toggle.addView(button("Sans sport",!sport){pref.edit().putBoolean("sport",false).apply();show("Nutrition")},LinearLayout.LayoutParams(0,dp(54),1f));put(body,toggle)
+  val total=DoubleArray(4)
+  for(i in foods.indices){val f=foods[i];val q=qty(i);total[0]+=f.kcal*q;total[1]+=f.protein*q;total[2]+=f.carbs*q;total[3]+=f.fat*q}
+  val goal=if(sport)2500 else 2300
+  put(body,card{
+   put(this,text("TOTAL DE LA JOURNÉE",13f,grey,true))
+   put(this,text(total[0].roundToInt().toString()+" / "+goal+" kcal",28f,yellow,true))
+   val bar=ProgressBar(this@MainActivity,null,android.R.attr.progressBarStyleHorizontal).apply{max=goal;progress=total[0].roundToInt().coerceAtMost(goal);progressTintList=android.content.res.ColorStateList.valueOf(yellow)}
+   put(this,bar)
+   put(this,text("Protéines "+total[1].roundToInt()+" g  ·  Glucides "+total[2].roundToInt()+" g  ·  Lipides "+total[3].roundToInt()+" g",13f))
+  },10)
+  val sections=listOf("Petit-déjeuner" to listOf(0,1,2),"Déjeuner" to listOf(4,5,6,7),"Collation" to listOf(3,8,11),"Dîner" to listOf(9,10))
+  for((section,indices) in sections){
+   put(body,text(section,20f,yellow,true),12)
+   for(i in indices){
+    val f=foods[i];val q=qty(i)
+    put(body,card{
+     put(this,text(f.name+"  ·  "+(q*f.kcal).roundToInt()+" kcal",15f,Color.WHITE,true))
+     val r=row()
+     val edit=EditText(this@MainActivity).apply{setText(q.toString());inputType=8194;textSize=16f;setTextColor(Color.WHITE);background=bg(Color.rgb(40,44,51));setPadding(dp(9),dp(6),dp(9),dp(6))}
+     r.addView(edit,LinearLayout.LayoutParams(0,dp(48),1f));r.addView(text(f.unit,13f,grey))
+     r.addView(button("✓"){val n=edit.text.toString().toDoubleOrNull();if(n==null||n<0)notify("Quantité invalide")else{pref.edit().putString("food_"+i,n.toString()).apply();show("Nutrition")}})
+     put(this,r)
+    },3)
+   }
+  }
+  put(body,text("Valeurs nutritionnelles indicatives. Les noms précisent cru ou cuit lorsqu'applicable. Vérifie les étiquettes de tes aliments.",12f,grey))
+ }
+ fun tracking(){
+  title("Ma progression","Historique de mes charges")
+  put(body,card{put(this,text("SÉRIES ENREGISTRÉES",13f,grey,true));put(this,text(pref.getInt("sets",0).toString(),35f,yellow,true))})
+  put(body,text("Dernières séries",20f,yellow,true),12)
+  val history=pref.getString("history","")?:""
+  if(history.isBlank())put(body,text("Aucune série enregistrée. Commence une séance pour créer ton historique.",14f,grey))
+  else for(line in history.lines().filter{it.isNotBlank()}.take(35))put(body,card{put(this,text(line,14f))},3)
+  put(body,text("Graphiques des charges, poids et mensurations : prochaine évolution.",12f,grey))
+ }
+ override fun onDestroy(){timer?.cancel();super.onDestroy()}
+ inner class Clock(context:Context):View(context){
+  var value=120000L;val p=Paint(3)
+  fun update(ms:Long){value=ms;invalidate()}
+  override fun onMeasure(w:Int,h:Int){setMeasuredDimension(resolveSize(dp(270),w),dp(265))}
+  override fun onDraw(c:Canvas){
+   val x=width/2f;val y=height/2f;val r=dp(103).toFloat()
+   p.style=Paint.Style.STROKE;p.strokeWidth=dp(10).toFloat();p.color=Color.rgb(55,59,65);c.drawCircle(x,y,r,p)
+   p.color=yellow;p.strokeCap=Paint.Cap.ROUND;c.drawArc(x-r,y-r,x+r,y+r,-90f,(value/120000f*360).coerceIn(0f,360f),false,p)
+   p.style=Paint.Style.FILL;p.textAlign=Paint.Align.CENTER;p.typeface=Typeface.DEFAULT_BOLD;p.textSize=dp(47).toFloat();p.color=Color.WHITE
+   c.drawText(String.format(Locale.FRANCE,"%02d:%02d",value/60000,(value/1000)%60),x,y+dp(14),p)
+   p.textSize=dp(13).toFloat();p.color=yellow;c.drawText("IRON SENTINEL",x,y+dp(46),p)
+  }
+ }
+ inner class Helmet(context:Context):View(context){
+  val p=Paint(3)
+  override fun onDraw(c:Canvas){
+   val w=width.toFloat();val h=height.toFloat();val x=w/2f;val s=minOf(w/3.2f,h*.8f)
+   p.shader=LinearGradient(0f,0f,w,h,Color.rgb(28,32,40),Color.rgb(8,10,14),Shader.TileMode.CLAMP)
+   c.drawRoundRect(0f,0f,w,h,dp(14).toFloat(),dp(14).toFloat(),p);p.shader=null
+   val helmet=Path().apply{moveTo(x,h*.1f);cubicTo(x-s,h*.12f,x-s*.8f,h*.53f,x-s*.66f,h*.67f);lineTo(x-s*.27f,h*.91f);lineTo(x+s*.27f,h*.91f);lineTo(x+s*.66f,h*.67f);cubicTo(x+s*.8f,h*.53f,x+s,h*.12f,x,h*.1f);close()}
+   p.shader=LinearGradient(x-s,0f,x+s,h,Color.rgb(108,117,129),Color.rgb(12,15,20),Shader.TileMode.CLAMP);c.drawPath(helmet,p);p.shader=null
+   p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=Color.rgb(145,152,164);c.drawPath(helmet,p)
+   val eyes=Path().apply{moveTo(x-s*.6f,h*.45f);lineTo(x-s*.13f,h*.55f);lineTo(x,h*.69f);lineTo(x+s*.13f,h*.55f);lineTo(x+s*.6f,h*.45f)}
+   p.strokeWidth=dp(5).toFloat();p.color=yellow;p.strokeCap=Paint.Cap.ROUND;p.setShadowLayer(dp(9).toFloat(),0f,0f,yellow);c.drawPath(eyes,p);p.clearShadowLayer();p.style=Paint.Style.FILL
+  }
+ }
 }
