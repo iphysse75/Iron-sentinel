@@ -24,13 +24,13 @@ class MainActivity:Activity(){
  val foods=listOf(Food("Œufs",4.0,"pièces",72.0,6.3,0.4,4.8),Food("Fromage blanc 0 %",200.0,"g",0.46,0.08,0.04,0.0),Food("Flocons d’avoine",60.0,"g",3.7,0.13,0.6,0.07),Food("Pomme",1.0,"pièce",95.0,0.5,25.0,0.3),Food("Poulet cuit",200.0,"g",1.65,0.31,0.0,0.036),Food("Riz basmati cuit",200.0,"g",1.3,0.027,0.28,0.003),Food("Légumes",200.0,"g",0.35,0.02,0.06,0.003),Food("Huile d’olive",10.0,"g",8.84,0.0,0.0,1.0),Food("Whey",30.0,"g",4.0,0.8,0.07,0.06),Food("Saumon cru",150.0,"g",2.08,0.2,0.0,0.13),Food("Pommes de terre crues",200.0,"g",0.77,0.02,0.17,0.001),Food("Banane",1.0,"pièce",105.0,1.3,27.0,0.4))
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=dark;window.navigationBarColor=dark;show("Accueil")}
  fun dp(n:Int)=(n*resources.displayMetrics.density).roundToInt()
- fun bg(c:Int=surface,border:Int=Color.rgb(53,58,66)):GradientDrawable=GradientDrawable().apply{setColor(c);cornerRadius=dp(16).toFloat();setStroke(dp(1),border)}
+ fun bg(c:Int=surface,border:Int=Color.rgb(53,58,66)):GradientDrawable=GradientDrawable().apply{setColor(c);cornerRadius=dp(13).toFloat();setStroke(dp(1),border)}
  fun text(t:String,size:Float=16f,color:Int=Color.WHITE,bold:Boolean=false)=TextView(this).apply{this.text=t;textSize=size;setTextColor(color);setPadding(dp(6),dp(8),dp(6),dp(8));if(bold)setTypeface(null,Typeface.BOLD)}
  fun col()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
  fun row()=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
  fun put(target:LinearLayout,v:View,m:Int=5){target.addView(v,LinearLayout.LayoutParams(-1,-2).apply{setMargins(0,dp(m),0,dp(m))})}
  fun card(content:LinearLayout.()->Unit)=col().apply{background=bg();setPadding(dp(13),dp(10),dp(13),dp(10));content()}
- fun button(t:String,primary:Boolean=true,click:()->Unit)=Button(this).apply{text=t;textSize=14f;isAllCaps=false;setTypeface(null,Typeface.BOLD);setTextColor(if(primary)Color.BLACK else Color.WHITE);background=bg(if(primary)yellow else surface,if(primary)yellow else Color.rgb(80,85,92));setOnClickListener{click()}}
+ fun button(t:String,primary:Boolean=true,click:()->Unit)=Button(this).apply{text=t;textSize=14f;isAllCaps=false;setTypeface(null,Typeface.BOLD);setTextColor(if(primary)Color.BLACK else Color.WHITE);background=if(primary) GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(Color.rgb(255,230,38),Color.rgb(246,180,0))).apply{cornerRadius=dp(12).toFloat();setStroke(dp(1),Color.rgb(255,233,80))} else bg(surface,Color.rgb(80,85,92));setOnClickListener{click()}}
  fun title(t:String,subtitle:String=""){put(body,text(t,25f,Color.WHITE,true),9);if(subtitle.isNotEmpty())put(body,text(subtitle,13f,grey))}
  fun notify(t:String){Toast.makeText(this,t,Toast.LENGTH_SHORT).show()}
  fun show(tab:String){
@@ -76,10 +76,11 @@ class MainActivity:Activity(){
   put(body,button("Voir ma progression"){show("Suivi")})
  }
  fun sessions(){
+  body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(120)))
   title("Mon programme","Push / Pull / Legs")
   val split=pref.getString("split","PUSH")?:"PUSH"
   for((name,desc) in listOf("PUSH" to "Poitrine · Épaules · Triceps","PULL" to "Dos · Biceps","LEGS" to "Jambes · Fessiers · Mollets")){
-   val c=card{put(this,text(name,20f,if(name==split)yellow else Color.WHITE,true));put(this,text(desc,13f,grey));setOnClickListener{pref.edit().putString("split",name).apply();show("Séance")}}
+   val c=card{put(this,text(name.lowercase().replaceFirstChar{it.uppercase()},20f,if(name==split)yellow else Color.WHITE,true));put(this,text(desc,13f,grey));setOnClickListener{pref.edit().putString("split",name).apply();show("Séance")}}
    if(name==split)c.background=bg(surface,yellow);put(body,c)
   }
   put(body,card{put(this,text("PROCHAINE SÉANCE",13f,grey,true));put(this,text(split,26f,yellow,true));put(this,button("Commencer"){exerciseList(split)})},12)
@@ -104,21 +105,24 @@ class MainActivity:Activity(){
   else->"1. Ajuste la machine et la charge.\n2. Stabilise ta posture.\n3. Exécute sans élan.\n4. Contrôle le retour."
  }
  fun exercise(name:String){
-  body.removeAllViews();title(name,"Exercice · Alternatives · Historique")
+  body.removeAllViews();body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(115)));title(name)
+  val tabs=row();for(label in listOf("Exercice","Alternatives","Historique"))tabs.addView(button(label,label=="Exercice"){when(label){"Alternatives"->alternatives(name);"Historique"->tracking();else->exercise(name)}},LinearLayout.LayoutParams(0,dp(48),1f));put(body,tabs)
   put(body,card{put(this,text("MUSCLES SOLLICITÉS",13f,yellow,true));put(this,text(muscles(name),15f));put(this,text("Photo de machine et illustration anatomique : intégration en attente de sources vérifiées.",12f,grey))})
   put(body,card{put(this,text("EXÉCUTION",17f,yellow,true));put(this,text(instructions(name),15f));put(this,text("Repos 90 s · 2–3 séries de travail · 1–3 reps en réserve.",13f,grey))})
   put(body,card{put(this,text("La machine est-elle disponible ?",18f,Color.WHITE,true));put(this,button("✓ Je suis sur la machine"){workout(name)});put(this,button("⌛ Attendre 2 min",false){waiting(name,120000L)});put(this,button("↔ Machine occupée",false){alternatives(name)})})
   put(body,button("← Exercices",false){exerciseList(pref.getString("split","PUSH")?:"PUSH")})
  }
  fun alternatives(name:String){
-  body.removeAllViews();title("Machine occupée",name)
+  body.removeAllViews();body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(115)));title(name,"Alternatives")
+  put(body,text("La machine est-elle disponible ?",18f,Color.WHITE,true));put(body,button("✓ Je suis sur la machine"){workout(name)});put(body,button("⌛ Attendre 2 min",false){waiting(name,120000L)})
+  put(body,text("Alternatives rapides",19f,yellow,true))
   put(body,text("Choisis une alternative. Vérifie le matériel réellement présent à la salle.",13f,grey))
   for(alt in alternatives[name]?:listOf("Variante haltères","Autre machine pour le même muscle"))put(body,card{put(this,text(alt,18f,Color.WHITE,true));put(this,text(muscles(name),13f,grey));put(this,button("Choisir"){workout(alt)})})
   put(body,button("Attendre 2 min",false){waiting(name,120000L)})
   put(body,button("← Retour",false){exercise(name)})
  }
  fun waiting(name:String,millis:Long){
-  timer?.cancel();remain=millis;body.removeAllViews();title("Attente de la machine",name)
+  timer?.cancel();remain=millis;body.removeAllViews();body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(125)));title("Attente de la machine",name)
   val clock=Clock(this);put(body,clock,15);clock.update(remain)
   fun start(){timer?.cancel();timer=object:CountDownTimer(remain,1000){override fun onTick(m:Long){remain=m;clock.update(m)};override fun onFinish(){remain=0;clock.update(0);notify("Attente terminée")}}.start()}
   start()
@@ -154,7 +158,7 @@ class MainActivity:Activity(){
  }
  fun qty(i:Int)=pref.getString("food_"+i,null)?.toDoubleOrNull()?:foods[i].qty
  fun nutrition(){
-  title("Nutrition","Calories et macros calculées")
+  body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(105)));title("Nutrition")
   val sport=pref.getBoolean("sport",true);val toggle=row()
   toggle.addView(button("Avec sport",sport){pref.edit().putBoolean("sport",true).apply();show("Nutrition")},LinearLayout.LayoutParams(0,dp(54),1f))
   toggle.addView(button("Sans sport",!sport){pref.edit().putBoolean("sport",false).apply();show("Nutrition")},LinearLayout.LayoutParams(0,dp(54),1f));put(body,toggle)
@@ -186,7 +190,7 @@ class MainActivity:Activity(){
   put(body,text("Valeurs nutritionnelles indicatives. Les noms précisent cru ou cuit lorsqu'applicable. Vérifie les étiquettes de tes aliments.",12f,grey))
  }
  fun tracking(){
-  title("Ma progression","Historique de mes charges")
+  body.addView(Helmet(this),LinearLayout.LayoutParams(-1,dp(105)));title("Ma progression","Charges · Poids · Mensurations")
   put(body,card{put(this,text("SÉRIES ENREGISTRÉES",13f,grey,true));put(this,text(pref.getInt("sets",0).toString(),35f,yellow,true))})
   put(body,text("Dernières séries",20f,yellow,true),12)
   val history=pref.getString("history","")?:""
