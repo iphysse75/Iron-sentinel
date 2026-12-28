@@ -13,7 +13,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity:Activity(){
- val yellow=Color.rgb(255,211,0); val dark=Color.rgb(9,11,15); val surface=Color.rgb(25,29,35); val grey=Color.rgb(186,190,199)
+ val yellow=Color.rgb(255,211,0); val dark=Color.rgb(3,5,8); val surface=Color.rgb(16,19,24); val grey=Color.rgb(186,190,199)
  val pref by lazy{getSharedPreferences("sentinel_v2",Context.MODE_PRIVATE)}
  lateinit var body:LinearLayout
  var timer:CountDownTimer?=null
@@ -35,27 +35,45 @@ class MainActivity:Activity(){
  fun notify(t:String){Toast.makeText(this,t,Toast.LENGTH_SHORT).show()}
  fun show(tab:String){
   val root=col().apply{setBackgroundColor(dark)}
-  val head=row().apply{setPadding(dp(14),dp(8),dp(14),dp(8))}
-  head.addView(Helmet(this),LinearLayout.LayoutParams(dp(57),dp(57)))
-  val brand=col();brand.addView(text("IRON SENTINEL",21f,yellow,true));brand.addView(text("ON AIR VANVES",10f,grey,true))
+  val head=row().apply{setPadding(dp(14),dp(5),dp(14),dp(5))}
+  head.addView(Helmet(this),LinearLayout.LayoutParams(dp(70),dp(74)))
+  val brand=col();brand.addView(text("STEEL AVENGER",23f,Color.WHITE,true));brand.addView(text("ON AIR VANVES",11f,yellow,true))
   head.addView(brand,LinearLayout.LayoutParams(0,-2,1f));root.addView(head)
   val scroll=ScrollView(this);body=col().apply{setPadding(dp(16),dp(5),dp(16),dp(22))};scroll.addView(body);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
   val nav=row().apply{setBackgroundColor(Color.rgb(17,20,25))}
-  for((n,icon) in listOf("Accueil" to "⌂","Séance" to "◆","Nutrition" to "♜","Suivi" to "◉")){
+  for((n,icon) in listOf("Accueil" to "⌂","Séance" to "♧","Nutrition" to "♜","Suivi" to "◉","Profil" to "♙")){
    val item=col().apply{gravity=Gravity.CENTER};item.addView(text(icon,22f,if(n==tab)yellow else grey,true));item.addView(text(n,11f,if(n==tab)yellow else grey));item.setOnClickListener{show(n)}
    nav.addView(item,LinearLayout.LayoutParams(0,-2,1f))
   }
   root.addView(nav);setContentView(root)
-  when(tab){"Accueil"->home();"Séance"->sessions();"Nutrition"->nutrition();"Suivi"->tracking()}
+  when(tab){"Accueil"->home();"Séance"->sessions();"Nutrition"->nutrition();"Suivi"->tracking();"Profil"->profile()}
  }
  fun home(){
-  put(body,Helmet(this).apply{layoutParams=LinearLayout.LayoutParams(-1,dp(175))},0)
-  title("Bonjour, Sentinelle !","Prêt pour ta séance ?")
-  for((name,sub,tab) in listOf(Triple("◆  Ma séance","Push / Pull / Legs","Séance"),Triple("♜  Nutrition","Repas, calories et macros","Nutrition"),Triple("↗  Progression","Charges et historique","Suivi"))){
-   put(body,card{put(this,text(name,19f,yellow,true));put(this,text(sub,13f,grey));setOnClickListener{show(tab)}})
+  val art=Helmet(this)
+  body.addView(art,LinearLayout.LayoutParams(-1,dp(120)))
+  title("Bonjour !","Prêt pour ta séance ?")
+  val tiles=listOf(Triple("✦  Ma séance","Push / Pull / Legs","Séance"),Triple("♜  Nutrition","Repas, calories, macros","Nutrition"),Triple("↗  Progression","Charges, mensurations, évolution","Suivi"),Triple("▦  Planning","Travail, sport, repos","Profil"))
+  for(i in 0 until 2){
+   val r=row()
+   for(j in 0 until 2){
+    val (name,sub,tab)=tiles[i*2+j]
+    val tile=col().apply{
+     gravity=Gravity.CENTER;setPadding(dp(8),dp(15),dp(8),dp(15))
+     background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(Color.rgb(42,38,19),surface,Color.rgb(7,9,13))).apply{cornerRadius=dp(14).toFloat();setStroke(dp(1),Color.rgb(75,77,77))}
+     addView(text(name,17f,yellow,true).apply{gravity=Gravity.CENTER})
+     addView(text(sub,11f,Color.WHITE).apply{gravity=Gravity.CENTER})
+     setOnClickListener{show(tab)}
+    }
+    r.addView(tile,LinearLayout.LayoutParams(0,dp(140),1f).apply{setMargins(dp(4),dp(4),dp(4),dp(4))})
+   }
+   put(body,r,2)
   }
-  put(body,card{put(this,text("▦  Planning",19f,yellow,true));put(this,text("Travail, sport, récupération — à venir",13f,grey))})
   put(body,button("Démarrer ma séance"){show("Séance")},12)
+ }
+ fun profile(){
+  title("Mon profil","STEEL AVENGER · ON AIR VANVES")
+  put(body,card{put(this,text("Bienvenue, Sentinelle",21f,yellow,true));put(this,text("Tes entraînements et repas sont enregistrés localement sur ce téléphone.",14f))})
+  put(body,button("Voir ma progression"){show("Suivi")})
  }
  fun sessions(){
   title("Mon programme","Push / Pull / Legs")
